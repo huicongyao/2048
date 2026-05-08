@@ -150,3 +150,219 @@ pub fn check_game_over(board: &Board) -> bool {
 
     true
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn n(value: u32) -> Option<u32> {
+        Some(value)
+    }
+
+    fn empty_board() -> Board {
+        [[None; SIZE]; SIZE]
+    }
+
+    #[test]
+    fn slide_row_left_basic_compress() {
+        let row = [n(2), None, n(4), None];
+        let (result, score) = slide_row_left(&row);
+        assert_eq!(result, [n(2), n(4), None, None]);
+        assert_eq!(score, 0);
+    }
+
+    #[test]
+    fn slide_row_left_merge_adjacent() {
+        let row = [n(2), n(2), n(4), n(8)];
+        let (result, score) = slide_row_left(&row);
+        assert_eq!(result, [n(4), n(4), n(8), None]);
+        assert_eq!(score, 4);
+    }
+
+    #[test]
+    fn slide_row_left_double_merge() {
+        let row = [n(2), n(2), n(2), n(2)];
+        let (result, score) = slide_row_left(&row);
+        assert_eq!(result, [n(4), n(4), None, None]);
+        assert_eq!(score, 8);
+    }
+
+    #[test]
+    fn slide_row_left_no_merge_after_merge() {
+        let row = [n(2), n(2), n(4), n(4)];
+        let (result, score) = slide_row_left(&row);
+        assert_eq!(result, [n(4), n(8), None, None]);
+        assert_eq!(score, 12);
+    }
+
+    #[test]
+    fn slide_row_left_all_full_no_merges() {
+        let row = [n(2), n(4), n(8), n(16)];
+        let (result, score) = slide_row_left(&row);
+        assert_eq!(result, [n(2), n(4), n(8), n(16)]);
+        assert_eq!(score, 0);
+    }
+
+    #[test]
+    fn slide_row_left_empty_row() {
+        let row = [None, None, None, None];
+        let (result, score) = slide_row_left(&row);
+        assert_eq!(result, [None, None, None, None]);
+        assert_eq!(score, 0);
+    }
+
+    #[test]
+    fn reverse_row_basic() {
+        let row = [n(2), None, n(4), n(8)];
+        let result = reverse_row(&row);
+        assert_eq!(result, [n(8), n(4), None, n(2)]);
+    }
+
+    #[test]
+    fn reverse_row_all_some() {
+        let row = [n(2), n(4), n(8), n(16)];
+        let result = reverse_row(&row);
+        assert_eq!(result, [n(16), n(8), n(4), n(2)]);
+    }
+
+    #[test]
+    fn transpose_basic() {
+        let mut board = empty_board();
+        board[0][0] = n(2);
+        board[2][1] = n(4);
+
+        let result = transpose(&board);
+        assert_eq!(result[0][0], n(2));
+        assert_eq!(result[1][2], n(4));
+        assert_eq!(result[0][1], None);
+    }
+
+    #[test]
+    fn board_equal_identical() {
+        let mut a = empty_board();
+        a[0][0] = n(2);
+        let b = a;
+        assert!(board_equal(&a, &b));
+    }
+
+    #[test]
+    fn board_equal_different() {
+        let mut a = empty_board();
+        a[0][0] = n(2);
+        let b = empty_board();
+        assert!(!board_equal(&a, &b));
+    }
+
+    #[test]
+    fn apply_move_left() {
+        let mut board = empty_board();
+        board[0][0] = n(2);
+        board[0][1] = n(2);
+
+        let (result, score) = apply_move(&board, &Direction::Left);
+        assert_eq!(result[0][0], n(4));
+        assert_eq!(result[0][1], None);
+        assert_eq!(score, 4);
+    }
+
+    #[test]
+    fn apply_move_right() {
+        let mut board = empty_board();
+        board[0][0] = n(2);
+        board[0][1] = n(2);
+
+        let (result, score) = apply_move(&board, &Direction::Right);
+        assert_eq!(result[0][3], n(4));
+        assert_eq!(result[0][2], None);
+        assert_eq!(score, 4);
+    }
+
+    #[test]
+    fn apply_move_up() {
+        let mut board = empty_board();
+        board[0][0] = n(2);
+        board[1][0] = n(2);
+
+        let (result, score) = apply_move(&board, &Direction::Up);
+        assert_eq!(result[0][0], n(4));
+        assert_eq!(result[1][0], None);
+        assert_eq!(score, 4);
+    }
+
+    #[test]
+    fn apply_move_down() {
+        let mut board = empty_board();
+        board[0][0] = n(2);
+        board[1][0] = n(2);
+
+        let (result, score) = apply_move(&board, &Direction::Down);
+        assert_eq!(result[3][0], n(4));
+        assert_eq!(result[2][0], None);
+        assert_eq!(score, 4);
+    }
+
+    #[test]
+    fn apply_move_no_change() {
+        let mut board = empty_board();
+        board[3][0] = n(2);
+        board[3][1] = n(4);
+        board[3][2] = n(8);
+        board[3][3] = n(16);
+
+        let (result, score) = apply_move(&board, &Direction::Down);
+        assert!(board_equal(&board, &result));
+        assert_eq!(score, 0);
+    }
+
+    #[test]
+    fn check_win_found() {
+        let mut board = empty_board();
+        board[1][2] = n(WIN_VALUE);
+        assert!(check_win(&board));
+    }
+
+    #[test]
+    fn check_win_not_found() {
+        let mut board = empty_board();
+        board[1][2] = n(1024);
+        assert!(!check_win(&board));
+    }
+
+    #[test]
+    fn check_game_over_has_empty() {
+        let mut board = empty_board();
+        board[0][0] = n(2);
+        assert!(!check_game_over(&board));
+    }
+
+    #[test]
+    fn check_game_over_can_merge_horizontal() {
+        let mut board = [[None; SIZE]; SIZE];
+        for c in 0..SIZE {
+            board[0][c] = n(2u32.pow(c as u32 + 1));
+        }
+        board[0][1] = n(2);
+        assert!(!check_game_over(&board));
+    }
+
+    #[test]
+    fn check_game_over_can_merge_vertical() {
+        let mut board = [[None; SIZE]; SIZE];
+        for r in 0..SIZE {
+            board[r][0] = n(2u32.pow(r as u32 + 1));
+        }
+        board[1][0] = n(2);
+        assert!(!check_game_over(&board));
+    }
+
+    #[test]
+    fn check_game_over_true() {
+        let board: Board = [
+            [n(2), n(4), n(8), n(16)],
+            [n(32), n(64), n(128), n(256)],
+            [n(512), n(1024), n(2048), n(4096)],
+            [n(8192), n(16384), n(32768), n(65536)],
+        ];
+        assert!(check_game_over(&board));
+    }
+}

@@ -2,6 +2,8 @@ use rand::RngExt;
 
 use crate::board::{self, Board, Direction};
 
+const SPAWN_2_PROB: f64 = 0.9;
+
 pub struct Game {
     board: Board,
     score: u32,
@@ -66,8 +68,10 @@ impl Game {
             .filter(|&(r, c)| self.board[r][c].is_none())
             .collect();
 
-        if let Some(&(r, c)) = empty.get(rng.random_range(0..empty.len())) {
-            self.board[r][c] = Some(if rng.random_bool(0.9) { 2 } else { 4 });
+        if empty.is_empty() {
+            return;
         }
+        let (r, c) = empty[rng.random_range(0..empty.len())];
+        self.board[r][c] = Some(if rng.random_bool(SPAWN_2_PROB) { 2 } else { 4 });
     }
 }

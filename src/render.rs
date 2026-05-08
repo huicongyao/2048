@@ -8,6 +8,14 @@ use std::io::{self, Write};
 use crate::board;
 use crate::game::Game;
 
+const CELL_WIDTH: usize = 6;
+const EMPTY_BG: Color = Color::Rgb {
+    r: 205,
+    g: 193,
+    b: 180,
+};
+const BORDER_COLOR: Color = Color::DarkGrey;
+
 pub fn init_terminal(stdout: &mut impl Write) -> io::Result<()> {
     terminal::enable_raw_mode()?;
     execute!(stdout, terminal::EnterAlternateScreen, cursor::Hide)?;
@@ -103,9 +111,9 @@ fn tile_text_color(value: u32) -> Color {
 
 fn cell_text(value: u32) -> String {
     let s = value.to_string();
-    let padding = (6usize.saturating_sub(s.len())) / 2;
+    let padding = (CELL_WIDTH.saturating_sub(s.len())) / 2;
     let left = padding;
-    let right = 6 - s.len() - left;
+    let right = CELL_WIDTH - s.len() - left;
     format!("{}{}{}", " ".repeat(left), s, " ".repeat(right))
 }
 
@@ -125,19 +133,12 @@ pub fn render(stdout: &mut impl Write, game: &Game) -> io::Result<()> {
         ResetColor
     )?;
 
-    let empty_bg = Color::Rgb {
-        r: 205,
-        g: 193,
-        b: 180,
-    };
-    let border_color = Color::DarkGrey;
-
     for r in 0..board::SIZE {
         for _ in 0..board::SIZE {
             queue!(
                 stdout,
-                SetForegroundColor(border_color),
-                Print("+------"),
+                SetForegroundColor(BORDER_COLOR),
+                Print(format!("+{}", "-".repeat(CELL_WIDTH))),
                 ResetColor
             )?;
         }
@@ -146,7 +147,7 @@ pub fn render(stdout: &mut impl Write, game: &Game) -> io::Result<()> {
         for c in 0..board::SIZE {
             queue!(
                 stdout,
-                SetForegroundColor(border_color),
+                SetForegroundColor(BORDER_COLOR),
                 Print("|"),
                 ResetColor
             )?;
@@ -163,8 +164,8 @@ pub fn render(stdout: &mut impl Write, game: &Game) -> io::Result<()> {
                 None => {
                     queue!(
                         stdout,
-                        SetBackgroundColor(empty_bg),
-                        Print("      "),
+                        SetBackgroundColor(EMPTY_BG),
+                        Print(" ".repeat(CELL_WIDTH)),
                         ResetColor
                     )?;
                 }
@@ -176,8 +177,8 @@ pub fn render(stdout: &mut impl Write, game: &Game) -> io::Result<()> {
     for _ in 0..board::SIZE {
         queue!(
             stdout,
-            SetForegroundColor(border_color),
-            Print("+------"),
+            SetForegroundColor(BORDER_COLOR),
+            Print(format!("+{}", "-".repeat(CELL_WIDTH))),
             ResetColor
         )?;
     }
